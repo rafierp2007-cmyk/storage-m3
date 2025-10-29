@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manajemen Stok Barang</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background-color: #b3d4fc;
+    margin: 0;
+    padding: 0;
+  }
+
+  .container {
+    width: 95%;
+    max-width: 1100px;
+    margin: 40px auto;
+    background-color: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+
+  h2 {
+    text-align: center;
+    color: #003399;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  /* Logo lebih besar */
+  #logo {
+    width: 140px;
+    height: auto;
+    cursor: pointer;
+    border-radius: 12px;
+    transition: transform 0.3s;
+  }
+
+  #logo:hover {
+    transform: scale(1.05);
+  }
+
+  #logoInput {
+    display: none;
+  }
+
+  #userInfo {
+    text-align: center;
+    margin-bottom: 10px;
+    font-weight: bold;
+    color: #333;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+  }
+
+  th {
+    background-color: #0056d6;
+    color: white;
+  }
+
+  input[type="text"], input[type="number"] {
+    width: 90%;
+    padding: 6px;
+    text-align: center;
+  }
+
+  button {
+    background-color: #ff3c3c;
+    color: white;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #d42b2b;
+  }
+
+  #addSection {
+    text-align: center;
+    margin: 20px 0;
+  }
+
+  #searchInput {
+    width: 60%;
+    padding: 8px;
+    margin-bottom: 15px;
+    text-align: center;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+  }
+
+  input.login, input.pass {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px;
+    background-color: #0056d6;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    background-color: #0041a8;
+  }
+
+  a {
+    color: #0056d6;
+    text-decoration: none;
+  }
+
+  /* Logout di bawah */
+  #logout {
+    width: 100%;
+    background-color: #ff3c3c;
+    color: white;
+    text-align: center;
+    padding: 10px;
+    border-radius: 6px;
+    font-weight: bold;
+    margin-top: 30px;
+    cursor: pointer;
+  }
+
+  #logout:hover {
+    background-color: #d32f2f;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="container" id="loginPage">
+  <h2>Login</h2>
+  <input type="text" id="loginUser" placeholder="Username" class="login">
+  <input type="password" id="loginPass" placeholder="Password" class="pass">
+  <button class="btn" onclick="login()">Login</button>
+  <p style="text-align:center;">Belum punya akun? <a href="#" onclick="showRegister()">Daftar</a></p>
+</div>
+
+<!-- REGISTER -->
+<div class="container" id="registerPage" style="display:none;">
+  <h2>Daftar Akun</h2>
+  <input type="text" id="regUser" placeholder="Buat Username" class="login">
+  <input type="password" id="regPass" placeholder="Buat Password" class="pass">
+  <button class="btn" onclick="register()">Daftar</button>
+  <p style="text-align:center;">Sudah punya akun? <a href="#" onclick="showLogin()">Login</a></p>
+</div>
+
+<!-- MAIN PAGE -->
+<div class="container" id="mainPage" style="display:none;">
+  <div id="userInfo"></div>
+
+  <h2>
+    <img id="logo" src="https://cdn-icons-png.flaticon.com/512/3443/3443338.png" title="Klik untuk ganti logo">
+    Manajemen Stok Barang
+  </h2>
+  <input type="file" id="logoInput" accept="image/*">
+
+  <div id="addSection">
+    <h3>Tambah Barang</h3>
+    <input type="text" id="namaBarang" placeholder="Nama Barang">
+    <input type="number" id="stokBarang" placeholder="Stok Awal" min="0">
+    <button onclick="tambahBarang()">Tambah</button>
+  </div>
+
+  <input type="text" id="searchInput" placeholder="Cari nama barang..." onkeyup="searchBarang()">
+
+  <table>
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama Barang</th>
+        <th>Stok Awal</th>
+        <th>Barang Masuk</th>
+        <th>Barang Keluar</th>
+        <th>Stok Saat Ini</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody id="tabelBody"></tbody>
+  </table>
+
+  <div id="logout" onclick="logout()">Logout</div>
+</div>
+
+<script>
+  let users = JSON.parse(localStorage.getItem("users")) || {};
+  let currentUser = localStorage.getItem("currentUser");
+
+  function showRegister() {
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("registerPage").style.display = "block";
+  }
+
+  function showLogin() {
+    document.getElementById("registerPage").style.display = "none";
+    document.getElementById("loginPage").style.display = "block";
+  }
+
+  function register() {
+    const u = regUser.value.trim();
+    const p = regPass.value.trim();
+    if (!u || !p) return alert("Isi semua kolom!");
+    if (users[u]) return alert("Username sudah terdaftar!");
+    users[u] = p;
+    localStorage.setItem("users", JSON.stringify(users));
+    alert("Berhasil daftar! Silakan login.");
+    showLogin();
+  }
+
+  function login() {
+    const u = loginUser.value.trim();
+    const p = loginPass.value.trim();
+    if (users[u] && users[u] === p) {
+      currentUser = u;
+      localStorage.setItem("currentUser", u);
+      showMain();
+      muatLogo();
+    } else {
+      alert("Username atau password salah!");
+    }
+  }
+
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem("currentUser");
+    document.getElementById("mainPage").style.display = "none";
+    document.getElementById("loginPage").style.display = "block";
+  }
+
+  function showMain() {
+    document.getElementById("loginPage").style.display = "none";
+    document.getElementById("registerPage").style.display = "none";
+    document.getElementById("mainPage").style.display = "block";
+    document.getElementById("userInfo").innerText = "Login sebagai: " + currentUser;
+    tampilkanTabel();
+  }
+
+  function getBarang() {
+    return JSON.parse(localStorage.getItem("barang_" + currentUser)) || [];
+  }
+
+  function simpanBarang(data) {
+    localStorage.setItem("barang_" + currentUser, JSON.stringify(data));
+  }
+
+  function tampilkanTabel(filter = "") {
+    const body = document.getElementById("tabelBody");
+    const data = getBarang()
+      .filter(b => b.nama.toLowerCase().includes(filter.toLowerCase()))
+      .sort((a,b) => a.nama.localeCompare(b.nama));
+    body.innerHTML = "";
+    data.forEach((b,i) => {
+      const row = `
+        <tr>
+          <td>${i+1}</td>
+          <td>${b.nama}</td>
+          <td>${b.stok}</td>
+          <td><input type="number" min="0" value="0" onchange="barangMasuk(${i}, this.value)"></td>
+          <td><input type="number" min="0" value="0" onchange="barangKeluar(${i}, this.value)"></td>
+          <td>${b.stok}</td>
+          <td><button onclick="hapusBarang(${i})">Hapus</button></td>
+        </tr>
+      `;
+      body.innerHTML += row;
+    });
+  }
+
+  function tambahBarang() {
+    const nama = namaBarang.value.trim();
+    let stok = parseInt(stokBarang.value);
+    if (!nama) return alert("Isi nama barang!");
+    if (isNaN(stok) || stok < 0) stok = 0;
+    const data = getBarang();
+    data.push({ nama, stok });
+    simpanBarang(data);
+    tampilkanTabel();
+    namaBarang.value = "";
+    stokBarang.value = "";
+  }
+
+  function barangMasuk(i, val) {
+    const data = getBarang();
+    data[i].stok += parseInt(val) || 0;
+    simpanBarang(data);
+    tampilkanTabel();
+  }
+
+  function barangKeluar(i, val) {
+    const data = getBarang();
+    data[i].stok -= parseInt(val) || 0;
+    if (data[i].stok < 0) data[i].stok = 0;
+    simpanBarang(data);
+    tampilkanTabel();
+  }
+
+  function hapusBarang(i) {
+    const data = getBarang();
+    if (confirm("Yakin ingin menghapus barang ini?")) {
+      data.splice(i, 1);
+      simpanBarang(data);
+      tampilkanTabel();
+    }
+  }
+
+  function searchBarang() {
+    const val = document.getElementById("searchInput").value;
+    tampilkanTabel(val);
+  }
+
+  // Logo per user
+  const logoInput = document.getElementById("logoInput");
+  const logoImg = document.getElementById("logo");
+  logoImg.addEventListener("click", () => logoInput.click());
+  logoInput.addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      logoImg.src = ev.target.result;
+      localStorage.setItem("logo_" + currentUser, ev.target.result);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function muatLogo() {
+    const logo = localStorage.getItem("logo_" + currentUser);
+    if (logo) logoImg.src = logo;
+  }
+
+  // Auto login
+  if (currentUser) {
+    showMain();
+    muatLogo();
+  }
+</script>
+
+</body>
+</html>
